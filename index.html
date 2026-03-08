@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Danh Sách Ước Mơ Của Nhím</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI;
+}
+
+body{
+background:linear-gradient(180deg,#1a0f17,#0c0c0c);
+color:white;
+display:flex;
+justify-content:center;
+padding:30px;
+}
+
+.app{
+width:400px;
+background:#111;
+border-radius:20px;
+padding:20px;
+box-shadow:0 0 20px rgba(255,0,100,0.2);
+}
+
+h1{
+text-align:center;
+color:#ff6fa7;
+margin-bottom:15px;
+}
+
+.tabs{
+display:flex;
+background:#1d1d1d;
+border-radius:10px;
+margin-bottom:20px;
+}
+
+.tab{
+flex:1;
+text-align:center;
+padding:10px;
+cursor:pointer;
+}
+
+.tab.active{
+background:#ff4f8b;
+border-radius:10px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin-bottom:12px;
+background:#1e1e1e;
+border:none;
+border-radius:8px;
+color:white;
+}
+
+button{
+padding:8px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+}
+
+.addBtn{
+width:100%;
+background:#ff4f8b;
+color:white;
+}
+
+.priority{
+display:flex;
+gap:10px;
+margin-bottom:10px;
+}
+
+.priority button{
+flex:1;
+background:#222;
+color:white;
+}
+
+.priority button.active{
+background:#ff4f8b;
+}
+
+.hidden{
+display:none;
+}
+
+.gift{
+background:#1b1b1b;
+padding:15px;
+border-radius:10px;
+margin-bottom:10px;
+}
+
+.title{
+color:#ff7fab;
+font-weight:bold;
+}
+
+.actions{
+display:flex;
+gap:5px;
+margin-top:8px;
+}
+
+.actions button{
+flex:1;
+}
+
+.delete{
+background:#ff3b3b;
+color:white;
+}
+
+.edit{
+background:#4da6ff;
+color:white;
+}
+
+.status{
+margin-top:5px;
+width:100%;
+padding:5px;
+background:#2a2a2a;
+border:none;
+color:white;
+border-radius:6px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<h1>🌹 Danh Sách Ước Mơ Của Nhím</h1>
+
+<div class="tabs">
+<div class="tab active" onclick="showTab(1)">Thêm quà</div>
+<div class="tab" onclick="showTab(2)">Danh sách</div>
+</div>
+
+<!-- FORM -->
+
+<div id="formTab">
+
+<input id="ten" placeholder="Tên món quà">
+
+<select id="danhmuc">
+<option>Quà đôi & Lãng mạn</option>
+<option>Công nghệ</option>
+<option>Thời trang</option>
+<option>Ăn uống</option>
+<option>Mỹ Phẩm</option>
+</select>
+
+<input id="gia" placeholder="Giá ước tính" onblur="formatGia(this)">
+
+<div class="priority">
+<button onclick="setPriority(this,'Muốn lắm')">Muốn lắm</button>
+<button onclick="setPriority(this,'Thích nha')">Thích nha</button>
+<button onclick="setPriority(this,'Ước thôi')">Ước thôi</button>
+</div>
+
+<button class="addBtn" onclick="themQua()">Lưu món quà</button>
+
+</div>
+
+<!-- LIST -->
+
+<div id="listTab" class="hidden">
+
+<div id="danhsach"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let gifts = JSON.parse(localStorage.getItem("gifts")) || []
+
+let priority="Ước thôi"
+
+let editIndex=-1
+
+const priorityOrder={
+"Muốn lắm":1,
+"Thích nha":2,
+"Ước thôi":3
+}
+function formatGia(input){
+
+let value = input.value.replace(/\D/g,'')
+
+if(value === ""){
+input.value = ""
+return
+}
+
+input.value = Number(value).toLocaleString('vi-VN')
+
+}
+function setPriority(btn,value){
+
+document.querySelectorAll(".priority button").forEach(b=>{
+b.classList.remove("active")
+})
+
+btn.classList.add("active")
+
+priority=value
+
+}
+
+function showTab(n){
+
+document.getElementById("formTab").classList.add("hidden")
+document.getElementById("listTab").classList.add("hidden")
+
+document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"))
+
+if(n==1){
+
+document.getElementById("formTab").classList.remove("hidden")
+document.querySelectorAll(".tab")[0].classList.add("active")
+
+}else{
+
+document.getElementById("listTab").classList.remove("hidden")
+document.querySelectorAll(".tab")[1].classList.add("active")
+
+render()
+
+}
+
+}
+
+function themQua(){
+
+let ten=document.getElementById("ten").value
+let dm=document.getElementById("danhmuc").value
+let gia=document.getElementById("gia").value.replace(/\./g,'')
+
+let gift={
+ten,
+dm,
+gia,
+priority,
+status:"Chờ duyệt"
+}
+
+if(editIndex==-1){
+
+gifts.push(gift)
+
+}else{
+
+gift.status=gifts[editIndex].status
+gifts[editIndex]=gift
+editIndex=-1
+
+}
+
+localStorage.setItem("gifts",JSON.stringify(gifts))
+
+document.getElementById("ten").value=""
+document.getElementById("gia").value=""
+
+render()
+
+}
+
+function render(){
+
+gifts.sort((a,b)=>{
+return priorityOrder[a.priority]-priorityOrder[b.priority]
+})
+
+let html=""
+
+gifts.forEach((g,i)=>{
+
+html+=`
+
+<div class="gift">
+
+<div class="title">${g.ten}</div>
+
+Danh mục: ${g.dm}<br>
+
+Giá: ${Number(g.gia).toLocaleString('vi-VN')}đ<br>
+
+Ưu tiên: ${g.priority}
+
+<select class="status" onchange="doiTrangThai(${i},this.value)">
+
+<option ${g.status=="Chờ duyệt"?"selected":""}>Chờ duyệt</option>
+<option ${g.status=="Đang xử lý"?"selected":""}>Đang xử lý</option>
+<option ${g.status=="Đã hoàn thành"?"selected":""}>Đã hoàn thành</option>
+
+</select>
+
+<div class="actions">
+
+<button class="edit" onclick="sua(${i})">Sửa</button>
+
+<button class="delete" onclick="xoa(${i})">Xoá</button>
+
+</div>
+
+</div>
+
+`
+
+})
+
+document.getElementById("danhsach").innerHTML=html
+
+}
+
+function doiTrangThai(i,value){
+
+gifts[i].status=value
+
+localStorage.setItem("gifts",JSON.stringify(gifts))
+
+}
+
+function xoa(i){
+
+gifts.splice(i,1)
+
+localStorage.setItem("gifts",JSON.stringify(gifts))
+
+render()
+
+}
+
+function sua(i){
+
+let g=gifts[i]
+
+document.getElementById("ten").value=g.ten
+document.getElementById("gia").value=Number(g.gia).toLocaleString('vi-VN')
+document.getElementById("danhmuc").value=g.dm
+
+priority=g.priority
+
+editIndex=i
+
+showTab(1)
+
+}
+
+render()
+
+</script>
+
+</body>
+</html>
